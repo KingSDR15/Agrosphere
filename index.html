@@ -1,0 +1,348 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Agrosphere AI - Intelligent Farming Assistant</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="script.js">
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdn.sheetjs.com/xlsx-0.20.0/package/dist/xlsx.full.min.js"></script>
+    <style></style>
+</head>
+<body>
+    <!-- LOADER -->
+    <div class="loader" id="loader">
+        <div class="loader-ring">
+            <div class="loader-icon"><i class="fas fa-leaf"></i></div>
+        </div>
+        <div class="loader-text">AGRO<span>SPHERE</span></div>
+        <div class="loader-status" id="loaderStatus">Initializing AI Engine...</div>
+    </div>
+
+    <!-- APP -->
+    <div class="app" id="app">
+        <!-- SIDEBAR -->
+        <aside class="sidebar">
+            <div class="brand">
+                <div class="brand-icon"><i class="fas fa-leaf"></i></div>
+                <div class="brand-text">
+                    <h1>Agrosphere</h1>
+                    <span>AI Powered</span>
+                </div>
+            </div>
+            <ul class="nav-menu">
+                <li class="nav-item"><a class="nav-link active" onclick="showSection('dashboard')"><i class="fas fa-th-large"></i> Dashboard</a></li>
+                <li class="nav-item"><a class="nav-link" onclick="showSection('records')"><i class="fas fa-clipboard-list"></i> Weekly Records <span class="nav-badge" id="recordsBadge">0</span></a></li>
+                <li class="nav-item"><a class="nav-link" onclick="showSection('crops')"><i class="fas fa-seedling"></i> Crop Health</a></li>
+                <li class="nav-item"><a class="nav-link" onclick="showSection('livestock')"><i class="fas fa-cow"></i> Livestock</a></li>
+                <li class="nav-item"><a class="nav-link" onclick="showSection('fertilizer')"><i class="fas fa-flask"></i> Fertilizer</a></li>
+                <li class="nav-item"><a class="nav-link" onclick="showSection('finance')"><i class="fas fa-chart-line"></i> Profit & Loss</a></li>
+                <li class="nav-item"><a class="nav-link" onclick="showSection('reports')"><i class="fas fa-file-alt"></i> Reports</a></li>
+                <li class="nav-item"><a class="nav-link" onclick="showSection('settings')"><i class="fas fa-cog"></i> Settings</a></li>
+            </ul>
+        </aside>
+
+        <!-- MAIN -->
+        <main class="main-content">
+            <div class="top-bar">
+                <div class="page-title">
+                    <h1 id="pageTitle">Dashboard</h1>
+                    <p id="pageSubtitle">AI-powered farm management system</p>
+                </div>
+                <div class="top-actions">
+                    <button class="btn btn-glass" onclick="exportToExcel()"><i class="fas fa-file-excel"></i> Export Excel</button>
+                    <button class="btn btn-primary" onclick="openRecordModal()"><i class="fas fa-plus"></i> New Record</button>
+                </div>
+            </div>
+
+            <!-- DASHBOARD -->
+            <section id="dashboardSection" class="section-content">
+                <div class="dashboard-grid">
+                    <div class="stat-card">
+                        <div class="stat-header">
+                            <div class="stat-icon green"><i class="fas fa-clipboard-check"></i></div>
+                            <span class="stat-trend up"><i class="fas fa-arrow-up"></i> Active</span>
+                        </div>
+                        <div class="stat-value" id="totalRecords">0</div>
+                        <div class="stat-label">Weekly Records</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-header">
+                            <div class="stat-icon blue"><i class="fas fa-money-bill-wave"></i></div>
+                            <span class="stat-trend up">Total</span>
+                        </div>
+                        <div class="stat-value" id="totalProfit">₦0</div>
+                        <div class="stat-label">Net Profit</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-header">
+                            <div class="stat-icon orange"><i class="fas fa-seedling"></i></div>
+                            <span class="stat-trend down" id="sickCropsBadge" style="display:none"><i class="fas fa-exclamation"></i> <span id="sickCropsNum">0</span></span>
+                        </div>
+                        <div class="stat-value" id="sickCropsCount">0</div>
+                        <div class="stat-label">Sick Crops</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-header">
+                            <div class="stat-icon red"><i class="fas fa-heartbeat"></i></div>
+                            <span class="stat-trend down" id="sickAnimalsBadge" style="display:none"><i class="fas fa-exclamation"></i> <span id="sickAnimalsNum">0</span></span>
+                        </div>
+                        <div class="stat-value" id="sickAnimalsCount">0</div>
+                        <div class="stat-label">Sick Animals</div>
+                    </div>
+                </div>
+
+                <div class="content-grid">
+                    <div class="glass-card">
+                        <h3 class="section-title"><i class="fas fa-robot"></i> AI Recommendations</h3>
+                        <div id="aiRecommendations"></div>
+                    </div>
+                    <div class="glass-card">
+                        <h3 class="section-title"><i class="fas fa-chart-pie"></i> Farm Overview</h3>
+                        <div class="chart-container"><canvas id="overviewChart"></canvas></div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- RECORDS -->
+            <section id="recordsSection" class="section-content hidden">
+                <div class="glass-card">
+                    <div class="tabs">
+                        <button class="tab active" onclick="switchTab('all')">All Records</button>
+                        <button class="tab" onclick="switchTab('sick')">Sick/Diseased</button>
+                        <button class="tab" onclick="switchTab('fertilizer')">Fertilizer Log</button>
+                    </div>
+                    <div class="search-box">
+                        <i class="fas fa-search"></i>
+                        <input type="text" id="recordSearch" placeholder="Search records..." onkeyup="searchRecords()">
+                    </div>
+                    <div class="table-container">
+                        <table class="data-table">
+                            <thead>
+                                <tr><th>Week</th><th>Date</th><th>Type</th><th>Name</th><th>Health</th><th>Fertilizer</th><th>Profit/Loss</th><th>Actions</th></tr>
+                            </thead>
+                            <tbody id="recordsTableBody"></tbody>
+                        </table>
+                    </div>
+                    <div id="recordsEmpty" class="empty-state hidden">
+                        <i class="fas fa-clipboard-list"></i>
+                        <h3>No Records Yet</h3>
+                        <p>Start tracking your farm activities</p>
+                        <button class="btn btn-primary mt-20" onclick="openRecordModal()"><i class="fas fa-plus"></i> Add Record</button>
+                    </div>
+                </div>
+            </section>
+
+            <!-- CROPS -->
+            <section id="cropsSection" class="section-content hidden">
+                <div class="glass-card">
+                    <h3 class="section-title"><i class="fas fa-seedling"></i> Crop Health Monitor</h3>
+                    <div id="cropsList"></div>
+                </div>
+            </section>
+
+            <!-- LIVESTOCK -->
+            <section id="livestockSection" class="section-content hidden">
+                <div class="glass-card">
+                    <h3 class="section-title"><i class="fas fa-cow"></i> Livestock Management</h3>
+                    <div id="livestockList"></div>
+                </div>
+            </section>
+
+            <!-- FERTILIZER -->
+            <section id="fertilizerSection" class="section-content hidden">
+                <div class="glass-card">
+                    <h3 class="section-title"><i class="fas fa-flask"></i> Fertilizer Application Tracker</h3>
+                    <div id="fertilizerList"></div>
+                </div>
+            </section>
+
+            <!-- FINANCE -->
+            <section id="financeSection" class="section-content hidden">
+                <div class="glass-card">
+                    <h3 class="section-title"><i class="fas fa-chart-line"></i> Profit & Loss Analysis</h3>
+                    <div class="chart-container mb-20"><canvas id="financeChart"></canvas></div>
+                    <div class="table-container">
+                        <table class="data-table">
+                            <thead><tr><th>Period</th><th>Revenue</th><th>Expenses</th><th>Profit/Loss</th><th>Status</th></tr></thead>
+                            <tbody id="financeTableBody"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+
+            <!-- REPORTS -->
+            <section id="reportsSection" class="section-content hidden">
+                <div class="glass-card">
+                    <h3 class="section-title"><i class="fas fa-file-alt"></i> Generate Reports</h3>
+                    <div class="form-row mb-20">
+                        <div class="form-group">
+                            <label class="form-label">Report Type</label>
+                            <select class="form-select" id="reportType">
+                                <option value="weekly">Weekly Summary</option>
+                                <option value="monthly">Monthly Analysis</option>
+                                <option value="crop">Crop Health Report</option>
+                                <option value="financial">Financial Statement</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Date Range</label>
+                            <select class="form-select" id="reportRange">
+                                <option value="all">All Time</option>
+                                <option value="month">Last 30 Days</option>
+                                <option value="quarter">Last 3 Months</option>
+                            </select>
+                        </div>
+                    </div>
+                    <button class="btn btn-primary" onclick="generateReport()"><i class="fas fa-file-export"></i> Generate & Export</button>
+                </div>
+            </section>
+
+            <!-- SETTINGS -->
+            <section id="settingsSection" class="section-content hidden">
+                <div class="glass-card">
+                    <h3 class="section-title"><i class="fas fa-cog"></i> Settings</h3>
+                    <div class="form-group">
+                        <label class="form-label">Voice AI Language (Nigerian Languages)</label>
+                        <select class="form-select" id="voiceLanguage">
+                            <option value="en">English</option>
+                            <option value="yo">Yoruba (API Ready)</option>
+                            <option value="ig">Igbo (API Ready)</option>
+                            <option value="ha">Hausa (API Ready)</option>
+                            <option value="pj">Nigerian Pidgin (API Ready)</option>
+                        </select>
+                        <p style="font-size: 0.85rem; color: #6b7280; margin-top: 8px;">Connect your Voice AI API key to enable voice in these languages</p>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Data Management</label>
+                        <div class="form-row">
+                            <button class="btn btn-glass" onclick="backupData()"><i class="fas fa-download"></i> Backup</button>
+                            <button class="btn btn-glass" onclick="document.getElementById('restoreFile').click()"><i class="fas fa-upload"></i> Restore</button>
+                            <input type="file" id="restoreFile" accept=".json" hidden onchange="restoreData(event)">
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Danger Zone</label>
+                        <button class="btn btn-danger" onclick="clearAllData()"><i class="fas fa-trash"></i> Clear All Data</button>
+                    </div>
+                </div>
+            </section>
+        </main>
+
+        <!-- AI WIDGET -->
+        <div class="ai-widget">
+            <div class="ai-panel" id="aiPanel">
+                <div class="ai-header">
+                    <div class="ai-avatar"><i class="fas fa-robot"></i></div>
+                    <div><h3>Agro AI</h3><div class="ai-status">Online</div></div>
+                </div>
+                <div class="ai-messages" id="aiMessages">
+                    <div class="message ai">
+                        <div class="avatar"><i class="fas fa-robot"></i></div>
+                        <div class="message-content">
+                            Hello! I'm your AI farming assistant. I can help with:<br><br>
+                            • Crop disease diagnosis<br>
+                            • Fertilizer recommendations<br>
+                            • Profit optimization<br>
+                            • Livestock health advice<br><br>
+                            How can I help you today?
+                        </div>
+                    </div>
+                </div>
+                <div class="ai-input-area">
+                    <input type="text" class="ai-input" id="aiInput" placeholder="Type your question..." onkeypress="if(event.key==='Enter')sendAIMessage()">
+                    <button class="ai-voice" id="voiceBtn" onclick="toggleVoiceInput()" title="Voice Input"><i class="fas fa-microphone"></i></button>
+                    <button class="ai-send" onclick="sendAIMessage()"><i class="fas fa-paper-plane"></i></button>
+                </div>
+            </div>
+            <button class="ai-button" id="aiButton" onclick="toggleAI()"><i class="fas fa-robot"></i></button>
+        </div>
+    </div>
+
+    <!-- MODAL -->
+    <div class="modal-overlay" id="recordModal">
+        <div class="modal">
+            <div class="modal-header">
+                <h3 class="modal-title">Add Farm Record</h3>
+                <button class="modal-close" onclick="closeRecordModal()"><i class="fas fa-times"></i></button>
+            </div>
+            <div class="modal-body">
+                <form id="recordForm">
+                    <div class="form-grid-3">
+                        <div class="form-group">
+                            <label class="form-label">Week Number</label>
+                            <input type="number" class="form-input" id="recWeek" min="1" required>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Date</label>
+                            <input type="date" class="form-input" id="recDate" required>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Record Type</label>
+                            <select class="form-select" id="recType" onchange="updateFormFields()">
+                                <option value="crop">Crop</option>
+                                <option value="livestock">Livestock</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label class="form-label" id="nameLabel">Crop Name</label>
+                            <input type="text" class="form-input" id="recName" required>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Variety/Breed</label>
+                            <input type="text" class="form-input" id="recVariety">
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Health Status</label>
+                        <div class="radio-group">
+                            <label class="radio-label"><input type="radio" name="health" value="excellent" checked><span>Excellent</span></label>
+                            <label class="radio-label"><input type="radio" name="health" value="good"><span>Good</span></label>
+                            <label class="radio-label"><input type="radio" name="health" value="average"><span>Average</span></label>
+                            <label class="radio-label"><input type="radio" name="health" value="sick"><span>Sick/Diseased</span></label>
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Disease/Issue Description</label>
+                        <input type="text" class="form-input" id="recDisease" placeholder="Describe symptoms or disease observed">
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Fertilizer/Treatment Applied</label>
+                        <input type="text" class="form-input" id="recFertilizer" placeholder="Type and quantity">
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label class="form-label">Revenue (₦)</label>
+                            <input type="number" class="form-input" id="recRevenue" value="0" min="0">
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Expenses (₦)</label>
+                            <input type="number" class="form-input" id="recExpenses" value="0" min="0">
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Notes</label>
+                        <textarea class="form-textarea" id="recNotes" placeholder="Additional observations..."></textarea>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-glass" onclick="closeRecordModal()">Cancel</button>
+                <button class="btn btn-primary" onclick="saveRecord()"><i class="fas fa-save"></i> Save Record</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- TOAST -->
+    <div class="toast-container" id="toastContainer"></div>
+
+    <script>
+        
+    </script>
+</body>
+</html>
